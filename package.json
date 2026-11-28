@@ -14,7 +14,7 @@
     "start": "node .output/server/index.mjs",
     "preview": "vite preview",
     "typecheck": "pnpm content:build && tsc --noEmit",
-    "test": "pnpm content:build && vitest run",
+    "test": "pnpm content:build && vitest run && node --test scripts/release-plan.node-test.mjs",
     "test:watch": "vitest",
     "format": "biome format --write",
     "lint": "biome lint --write",

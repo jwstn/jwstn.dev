@@ -13,6 +13,7 @@
       "!**/node_modules",
       "!**/.zed",
       "!**/.output",
+      "!**/.vercel",
       "!**/.content-collections",
       "!**/drizzle/meta",
       "!**/routeTree.gen.ts",

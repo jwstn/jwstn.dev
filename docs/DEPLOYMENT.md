@@ -95,7 +95,7 @@ common to Astro and TanStack Start, the blog, RSS and sitemap. `deploy-smoke.mjs
 the plan, GitHub outputs and job summary. Its tests run with:
 
 ```sh
-node --test scripts/release-plan.test.mjs
+node --test scripts/release-plan.node-test.mjs
 ```
 
 ## Follow-ups
