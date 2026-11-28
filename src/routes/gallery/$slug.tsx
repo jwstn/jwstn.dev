@@ -1,7 +1,6 @@
-import { createFileRoute, notFound, redirect, useLoaderData } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect, useLoaderData } from "@tanstack/react-router";
 import { clsx } from "clsx";
 import { ArrowLeft } from "lucide-react";
-import { AppLink } from "#/components/AppLink";
 import { FormattedDate } from "#/components/FormattedDate";
 import { ResponsiveImage } from "#/components/ResponsiveImage";
 import { galleryImages } from "#/lib/images";
@@ -33,9 +32,9 @@ function GalleryDetail() {
   return (
     <div className="iso-shell iso-stack">
       <p className="iso-backrow">
-        <AppLink className="iso-backlink" href="/gallery/">
+        <Link className="iso-backlink" to="/gallery/" viewTransition>
           <ArrowLeft size={14} /> Gallery
-        </AppLink>
+        </Link>
       </p>
 
       <header className="iso-pagehead">

@@ -1,16 +1,22 @@
 import { clsx } from "clsx";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 export function CassetteScene() {
-  const stageRef = useRef<HTMLDivElement>(null);
+  const teardownRef = useRef<(() => void) | undefined>(undefined);
   const [isFallback, setIsFallback] = useState(false);
 
-  useEffect(() => {
-    const stage = stageRef.current;
+  const mountStage = useCallback((stage: HTMLDivElement | null) => {
+    teardownRef.current?.();
+    teardownRef.current = undefined;
     if (!stage) return;
 
     let cancelled = false;
     let teardown: (() => void) | undefined;
+
+    teardownRef.current = () => {
+      cancelled = true;
+      teardown?.();
+    };
 
     void import("./three/mount")
       .then(({ mount }) => {
@@ -22,20 +28,16 @@ export function CassetteScene() {
         });
       })
       .catch((error) => {
+        if (cancelled) return;
         console.warn("[cassette] scene failed to start:", error);
         setIsFallback(true);
       });
-
-    return () => {
-      cancelled = true;
-      teardown?.();
-    };
   }, []);
 
   return (
     <figure className={clsx("iso-cassette", isFallback && "is-fallback")} data-cassette>
       <div
-        ref={stageRef}
+        ref={mountStage}
         className="iso-cassette-stage"
         data-cassette-stage
         role="img"

@@ -1,6 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ExternalLink } from "lucide-react";
-import { AppLink } from "#/components/AppLink";
 import { FormattedDate } from "#/components/FormattedDate";
 import { IsoButton } from "#/components/IsoButton";
 import { buildHead } from "#/lib/site";
@@ -23,7 +22,9 @@ function ProjectsIndex() {
         {projects.map((project) => (
           <article className="iso-slab iso-block" key={project._meta.path}>
             <h2 className="iso-block-title">
-              <AppLink href={`/projects/${project._meta.path}/`}>{project.title}</AppLink>
+              <Link to="/projects/$slug/" params={{ slug: project._meta.path }} viewTransition>
+                {project.title}
+              </Link>
             </h2>
             <p className="iso-block-date">
               <FormattedDate date={project.pubDate} />
@@ -37,7 +38,7 @@ function ProjectsIndex() {
               ))}
             </ul>
             <div className="iso-block-actions">
-              <IsoButton href={`/projects/${project._meta.path}/`}>
+              <IsoButton to="/projects/$slug/" params={{ slug: project._meta.path }}>
                 Open <ArrowRight size={16} />
               </IsoButton>
               <IsoButton href={project.href} variant="ghost" external>

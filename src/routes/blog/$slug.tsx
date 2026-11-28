@@ -1,6 +1,5 @@
-import { createFileRoute, notFound, useLoaderData } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useLoaderData } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { AppLink } from "#/components/AppLink";
 import { FormattedDate } from "#/components/FormattedDate";
 import { Prose } from "#/components/Prose";
 import { ResponsiveImage } from "#/components/ResponsiveImage";
@@ -29,9 +28,9 @@ function BlogPost() {
   return (
     <div className="iso-shell iso-stack">
       <p className="iso-backrow">
-        <AppLink className="iso-backlink" href="/blog/">
+        <Link className="iso-backlink" to="/blog/" viewTransition>
           <ArrowLeft size={14} /> Blog
-        </AppLink>
+        </Link>
       </p>
 
       <article className="iso-article">

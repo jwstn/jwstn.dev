@@ -336,9 +336,9 @@ Two layers inside the `Lastfm` service:
 ## 12. Three.js scene
 
 - `CassetteScene.tsx` renders the figure, stage and fallback on the server.
-- Lazy-load the scene with `await import("./three/mount")` inside one `useEffect`, guarded by a
+- Lazy-load the scene with `await import("./three/mount")` from a stable callback ref, guarded by a
   `cancelled` flag; `three` stays out of the SSR graph and every non-home route.
-- Enable `StrictMode`. The effect must dispose: stop the loop, disconnect observers and listeners,
+- Enable `StrictMode`. The cleanup must dispose: stop the loop, disconnect observers and listeners,
   `OrbitControls.dispose()`, dispose the PMREM target and environment scene, traverse geometries,
   materials and textures, `renderer.dispose()`, `forceContextLoss()`, remove the canvas, clear
   effect-added classes/styles and delete the DEV hook.

@@ -1,10 +1,9 @@
 import "#/styles/base.css";
 import "#/styles/theme.css";
-import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Link, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
 import { clsx } from "clsx";
 import { ExternalLink } from "lucide-react";
-import { StrictMode, useEffect, useRef, useState } from "react";
-import { AppLink } from "#/components/AppLink";
+import { StrictMode, useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { SITE_DESCRIPTION, SITE_TITLE } from "#/consts";
 
 const THEME_SCRIPT = `(() => {
@@ -19,10 +18,17 @@ const THEME_SCRIPT = `(() => {
   applyMode(currentMode());
 })();`;
 
+const DESKTOP_QUERY = "(min-width: 48rem)";
+
+const trimPath = (value: string) => value.replace(/\/+$/, "") || "/";
+
+const elementTarget = (event: { target: EventTarget | null }) =>
+  event.target instanceof Element ? event.target : null;
+
 const NAV_ITEMS = [
-  { label: "Projects", href: "/projects" },
-  { label: "Gallery", href: "/gallery" },
-  { label: "Music", href: "/music" },
+  { label: "Projects", to: "/projects/" },
+  { label: "Gallery", to: "/gallery/" },
+  { label: "Music", to: "/music/" },
 ] as const;
 
 const SOCIALS = [
@@ -59,64 +65,38 @@ function NotFound() {
 
 function RootComponent() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const path = pathname.replace(/\/+$/, "") || "/";
+  const path = trimPath(pathname);
   const [isOpen, setIsOpen] = useState(false);
   const burgerRef = useRef<HTMLButtonElement>(null);
-  const mainRef = useRef<HTMLElement>(null);
-  const previousPath = useRef(pathname);
-  const firstRender = useRef(true);
   const year = new Date().getFullYear();
 
-  const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
+  const isActive = (to: string) => {
+    const href = trimPath(to);
+    return path === href || path.startsWith(`${href}/`);
+  };
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setIsOpen(false);
-      burgerRef.current?.focus();
-    };
-
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      if (target.closest("#iso-mobile-nav") || target.closest("#iso-burger")) return;
-      setIsOpen(false);
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
-
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const media = window.matchMedia("(min-width: 48rem)");
+  const subscribeToDesktop = useCallback((onStoreChange: () => void) => {
+    const media = window.matchMedia(DESKTOP_QUERY);
     const onChange = (event: MediaQueryListEvent) => {
       if (event.matches) setIsOpen(false);
+      onStoreChange();
     };
 
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
   }, []);
 
-  useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      previousPath.current = pathname;
-      return;
-    }
+  const isDesktop = useSyncExternalStore(
+    subscribeToDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => false,
+  );
+  const menuOpen = isOpen && !isDesktop;
 
-    if (previousPath.current === pathname) return;
-
-    previousPath.current = pathname;
+  const closeMenu = (returnFocus = false) => {
     setIsOpen(false);
-    mainRef.current?.focus();
-  }, [pathname]);
+    if (returnFocus) burgerRef.current?.focus();
+  };
 
   return (
     <StrictMode>
@@ -125,26 +105,62 @@ function RootComponent() {
           <HeadContent />
           <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         </head>
-        <body className="bg-background text-foreground font-body">
+        <body
+          className="bg-background text-foreground font-body"
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || !menuOpen) return;
+            closeMenu(true);
+          }}
+          onPointerDown={(event) => {
+            if (!menuOpen) return;
+
+            const target = elementTarget(event);
+            if (!target) return;
+            if (target.closest("#iso-mobile-nav") || target.closest("#iso-burger")) return;
+
+            closeMenu();
+          }}
+          onClick={(event) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+            const target = elementTarget(event);
+            if (!target) return;
+
+            const anchor = target.closest("a[href]");
+            if (!(anchor instanceof HTMLAnchorElement)) return;
+            if (anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+
+            const url = new URL(anchor.href, window.location.href);
+            if (url.origin !== window.location.origin) return;
+
+            requestAnimationFrame(() => document.getElementById("iso-main")?.focus());
+          }}
+        >
           <a className="iso-skip" href="#iso-main">
             Skip to content
           </a>
 
-          <header className={clsx("iso-header", isOpen && "is-menu-open")}>
+          <header className={clsx("iso-header", menuOpen && "is-menu-open")}>
             <div className="iso-shell">
               <div className="iso-plate iso-slab">
-                <AppLink className="iso-key iso-key--logo" href="/" aria-current={path === "/" ? "page" : undefined}>
+                <Link
+                  className="iso-key iso-key--logo"
+                  to="/"
+                  viewTransition
+                  aria-current={path === "/" ? "page" : undefined}
+                  onClick={() => closeMenu()}
+                >
                   jwstn.dev
-                </AppLink>
+                </Link>
 
                 <button
                   ref={burgerRef}
-                  className={clsx("iso-burger", isOpen && "is-open")}
+                  className={clsx("iso-burger", menuOpen && "is-open")}
                   id="iso-burger"
                   type="button"
-                  aria-expanded={isOpen}
+                  aria-expanded={menuOpen}
                   aria-controls="iso-mobile-nav"
-                  aria-label={isOpen ? "Close menu" : "Open menu"}
+                  aria-label={menuOpen ? "Close menu" : "Open menu"}
                   onClick={() => setIsOpen((open) => !open)}
                 >
                   <span className="iso-burger-icon" aria-hidden="true" />
@@ -152,19 +168,20 @@ function RootComponent() {
 
                 <nav className="iso-keys iso-keys--desktop" aria-label="Main navigation">
                   {NAV_ITEMS.map((item) => (
-                    <AppLink
+                    <Link
                       className="iso-key"
-                      href={item.href}
-                      key={item.href}
-                      aria-current={isActive(item.href) ? "page" : undefined}
+                      to={item.to}
+                      key={item.to}
+                      viewTransition
+                      aria-current={isActive(item.to) ? "page" : undefined}
                     >
                       {item.label}
-                    </AppLink>
+                    </Link>
                   ))}
                 </nav>
                 <nav className="iso-keys iso-keys--desktop" aria-label="Social links">
                   {SOCIALS.map((social) => (
-                    <AppLink
+                    <a
                       className="iso-key iso-key--ghost"
                       href={social.href}
                       key={social.href}
@@ -172,28 +189,29 @@ function RootComponent() {
                       rel="noopener noreferrer"
                     >
                       {social.label} <ExternalLink size={12} />
-                    </AppLink>
+                    </a>
                   ))}
                 </nav>
               </div>
 
-              <div className="iso-mobile-panel" id="iso-mobile-nav" hidden={!isOpen}>
+              <div className="iso-mobile-panel" id="iso-mobile-nav" hidden={!menuOpen}>
                 <nav className="iso-mobile-keys" aria-label="Main navigation">
                   {NAV_ITEMS.map((item) => (
-                    <AppLink
+                    <Link
                       className="iso-key"
-                      href={item.href}
-                      key={item.href}
-                      aria-current={isActive(item.href) ? "page" : undefined}
-                      onClick={() => setIsOpen(false)}
+                      to={item.to}
+                      key={item.to}
+                      viewTransition
+                      aria-current={isActive(item.to) ? "page" : undefined}
+                      onClick={() => closeMenu()}
                     >
                       {item.label}
-                    </AppLink>
+                    </Link>
                   ))}
                 </nav>
                 <nav className="iso-mobile-keys iso-mobile-keys--social" aria-label="Social links">
                   {SOCIALS.map((social) => (
-                    <AppLink
+                    <a
                       className="iso-key iso-key--ghost"
                       href={social.href}
                       key={social.href}
@@ -201,14 +219,14 @@ function RootComponent() {
                       rel="noopener noreferrer"
                     >
                       {social.label} <ExternalLink size={12} />
-                    </AppLink>
+                    </a>
                   ))}
                 </nav>
               </div>
             </div>
           </header>
 
-          <main id="iso-main" className="iso-main" tabIndex={-1} ref={mainRef}>
+          <main id="iso-main" className="iso-main" tabIndex={-1}>
             <Outlet />
           </main>
 

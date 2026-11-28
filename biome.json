@@ -24,7 +24,25 @@
     "enabled": true,
     "rules": {
       "style": {
-        "noNonNullAssertion": "off"
+        "noNonNullAssertion": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "react": {
+                "importNames": ["useEffect"],
+                "message": "useEffect is forbidden in this project. Use event handlers, callback refs, useSyncExternalStore, or another explicit data flow."
+              }
+            },
+            "patterns": [
+              {
+                "group": ["react"],
+                "importNamePattern": "(\\*|default)",
+                "message": "Import React hooks by name; namespace and default React imports are forbidden because useEffect is banned."
+              }
+            ]
+          }
+        }
       },
       "correctness": {
         "noChildrenProp": "off"
@@ -53,6 +71,16 @@
         "rules": {
           "security": {
             "noDangerouslySetInnerHtml": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/routes/__root.tsx"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noStaticElementInteractions": "off"
           }
         }
       }

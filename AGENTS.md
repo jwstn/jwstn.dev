@@ -23,6 +23,9 @@ Use the harness/terminal background process controls to stop it. Verify producti
 - Wrappers that only re-export or rename an existing API (e.g. `getPosts` around
   `getCollection("blog")`) are unnecessary — call the underlying API at the point of use.
 
+- Never use `useEffect`. Use event handlers, callback refs, `useSyncExternalStore`, or explicit
+  data flow; Biome's `noRestrictedImports` rejects the named import.
+
 ## Design rules
 
 - No page-head bars that repeat the navigation; route names use a visually hidden `<h1>`.
