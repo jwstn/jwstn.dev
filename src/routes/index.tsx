@@ -1,14 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { AppLink } from "#/components/AppLink";
 import { IsoButton } from "#/components/IsoButton";
 import { CassetteScene } from "#/components/isometric/CassetteScene";
 import { buildHead } from "#/lib/site";
 
 const DOORS = [
-  { href: "/projects/", num: "01", title: "Projects", cta: "Open assemblies" },
-  { href: "/blog/", num: "02", title: "Blog", cta: "Inspect the sheet" },
-  { href: "/gallery/", num: "03", title: "Gallery", cta: "View plates" },
+  { to: "/projects/", num: "01", title: "Projects", cta: "Open assemblies" },
+  { to: "/blog/", num: "02", title: "Blog", cta: "Inspect the sheet" },
+  { to: "/gallery/", num: "03", title: "Gallery", cta: "View plates" },
 ] as const;
 
 export const Route = createFileRoute("/")({
@@ -49,10 +48,10 @@ function Home() {
             , which has been amazing fun so far and proved to be a great opportunity to learn a new way of programming.
           </p>
           <div className="iso-actions">
-            <IsoButton href="/projects/">
+            <IsoButton to="/projects/">
               View projects <ArrowRight size={16} />
             </IsoButton>
-            <IsoButton href="/gallery/" variant="ghost">
+            <IsoButton to="/gallery/" variant="ghost">
               Open the gallery <ArrowRight size={16} />
             </IsoButton>
           </div>
@@ -65,8 +64,8 @@ function Home() {
         <h2 className="iso-sectionlabel">Parts list &mdash; where everything is filed</h2>
         <ul className="iso-doors">
           {DOORS.map((door) => (
-            <li key={door.href}>
-              <AppLink className="iso-slab iso-door" href={door.href}>
+            <li key={door.to}>
+              <Link className="iso-slab iso-door" to={door.to} viewTransition>
                 <span className="iso-door-tab" aria-hidden="true">
                   {door.num}
                 </span>
@@ -74,7 +73,7 @@ function Home() {
                 <span className="iso-door-cta">
                   {door.cta} <ArrowRight size={14} />
                 </span>
-              </AppLink>
+              </Link>
             </li>
           ))}
         </ul>

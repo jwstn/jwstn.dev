@@ -1,32 +1,52 @@
+import { Link, type LinkProps } from "@tanstack/react-router";
 import { clsx } from "clsx";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
-import { AppLink } from "./AppLink";
 
-interface IsoButtonProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {
-  href: string;
+type IsoButtonBaseProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   variant?: "solid" | "ghost" | "accent";
-  external?: boolean;
   children: ReactNode;
-}
+};
 
-export function IsoButton({
-  href,
-  variant = "solid",
-  external = false,
-  className,
-  children,
-  ...props
-}: IsoButtonProps) {
+type IsoButtonLinkProps = IsoButtonBaseProps & {
+  to: LinkProps["to"];
+  params?: Record<string, string>;
+  href?: never;
+  external?: never;
+};
+
+type IsoButtonAnchorProps = IsoButtonBaseProps & {
+  href: string;
+  external?: boolean;
+  to?: never;
+  params?: never;
+};
+
+type IsoButtonProps = IsoButtonLinkProps | IsoButtonAnchorProps;
+
+export function IsoButton({ variant = "solid", className, children, ...props }: IsoButtonProps) {
+  const classes = clsx("iso-btn", `iso-btn--${variant}`, className);
+
+  if (props.href) {
+    const { href, external = false, ...anchorProps } = props;
+    return (
+      <a
+        className={classes}
+        href={href}
+        target={external ? "_blank" : undefined}
+        rel={external ? "noopener noreferrer" : undefined}
+        {...anchorProps}
+      >
+        <span className="iso-btn-depth" aria-hidden="true" />
+        <span className="iso-btn-face">{children}</span>
+      </a>
+    );
+  }
+
+  const linkProps = { ...props, className: classes } as unknown as LinkProps;
   return (
-    <AppLink
-      className={clsx("iso-btn", `iso-btn--${variant}`, className)}
-      href={href}
-      target={external ? "_blank" : undefined}
-      rel={external ? "noopener noreferrer" : undefined}
-      {...props}
-    >
+    <Link {...linkProps}>
       <span className="iso-btn-depth" aria-hidden="true" />
       <span className="iso-btn-face">{children}</span>
-    </AppLink>
+    </Link>
   );
 }

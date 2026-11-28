@@ -1,6 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { AppLink } from "#/components/AppLink";
 import { FormattedDate } from "#/components/FormattedDate";
 import { IsoButton } from "#/components/IsoButton";
 import { buildHead } from "#/lib/site";
@@ -35,10 +34,10 @@ function BlogIndex() {
             <span className="iso-viewbox-label">No objects in view &mdash; scale 1:1</span>
           </div>
           <div className="iso-actions">
-            <IsoButton href="/projects/">
+            <IsoButton to="/projects/">
               Inspect the projects <ArrowRight size={16} />
             </IsoButton>
-            <IsoButton href="/gallery/" variant="ghost">
+            <IsoButton to="/gallery/" variant="ghost">
               View the plates <ArrowRight size={16} />
             </IsoButton>
           </div>
@@ -47,12 +46,12 @@ function BlogIndex() {
         <ul className="iso-postlist">
           {posts.map((post) => (
             <li className="iso-slab" key={post._meta.path}>
-              <AppLink className="iso-postlist-link" href={`/blog/${post._meta.path}/`}>
+              <Link className="iso-postlist-link" to="/blog/$slug/" params={{ slug: post._meta.path }} viewTransition>
                 <h2 className="iso-postlist-title">{post.title}</h2>
                 <p className="iso-muted">
                   <FormattedDate date={post.pubDate} /> — {post.description}
                 </p>
-              </AppLink>
+              </Link>
             </li>
           ))}
         </ul>
