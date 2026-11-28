@@ -1,8 +1,10 @@
 const BASE = process.env.BASE ?? "http://localhost:3000";
+const protectionBypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+const headers = protectionBypass ? { "x-vercel-protection-bypass": protectionBypass } : undefined;
 let failed = false;
 
 const check = async (path, expected, verify) => {
-  const response = await fetch(new URL(path, BASE), { redirect: "manual" });
+  const response = await fetch(new URL(path, BASE), { redirect: "manual", headers });
   let ok = response.status === expected;
 
   if (ok && verify) {
