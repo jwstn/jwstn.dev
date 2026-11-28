@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { clsx } from "clsx";
+import { Music2 } from "lucide-react";
+import { ResponsiveImage } from "#/components/ResponsiveImage";
 import type { MusicResult } from "#/lib/music";
 import { buildHead } from "#/lib/site";
 import { getMusic } from "#/server/functions";
@@ -46,8 +48,15 @@ function Music() {
               {music.artists.map((artist) => (
                 <li key={artist.name}>
                   <a className="iso-slab iso-artist" href={artist.url} target="_blank" rel="noopener noreferrer">
-                    <span className="iso-artist-name">{artist.name}</span>
-                    <span className="iso-artist-plays">{artist.playcount} plays</span>
+                    {artist.artworkUrl && (
+                      <span className="iso-artist-artwork">
+                        <ResponsiveImage image={{ src: artist.artworkUrl, width: 300, height: 300 }} alt="" />
+                      </span>
+                    )}
+                    <span className="iso-artist-info">
+                      <span className="iso-artist-name">{artist.name}</span>
+                      <span className="iso-artist-plays">{artist.playcount} plays</span>
+                    </span>
                   </a>
                 </li>
               ))}
@@ -64,6 +73,13 @@ function Music() {
                   className={clsx("iso-scrobble", track.nowPlaying && "iso-scrobble--now")}
                   key={`${track.url}-${track.playedAt ?? "now"}`}
                 >
+                  <span className="iso-scrobble-artwork">
+                    {track.artworkUrl ? (
+                      <ResponsiveImage image={{ src: track.artworkUrl, width: 300, height: 300 }} alt="" />
+                    ) : (
+                      <Music2 aria-hidden="true" size={18} />
+                    )}
+                  </span>
                   <span className="iso-scrobble-body">
                     <span className="iso-scrobble-artist">{track.artist}</span>
                     <span className="iso-scrobble-sep" aria-hidden="true">
@@ -90,7 +106,7 @@ function Music() {
           </section>
 
           <p className="iso-attribution">
-            Listening data from{" "}
+            Listening data and album art from{" "}
             <a href={`https://www.last.fm/user/${music.username}`} target="_blank" rel="noopener noreferrer">
               Last.fm
             </a>

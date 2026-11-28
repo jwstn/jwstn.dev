@@ -11,6 +11,23 @@ const topArtists = {
   },
 };
 
+const topAlbums = {
+  topalbums: {
+    album: [
+      {
+        name: "Album One",
+        playcount: "7",
+        url: "https://www.last.fm/music/Artist+One/Album+One",
+        artist: { name: "Artist One" },
+        image: [
+          { size: "small", "#text": "https://lastfm-img.freetls.fastly.net/i/u/64s/abc.jpg" },
+          { size: "mega", "#text": "https://lastfm-img.freetls.fastly.net/i/u/300x300/abc.jpg" },
+        ],
+      },
+    ],
+  },
+};
+
 const recentTracks = {
   recenttracks: {
     track: [
@@ -19,6 +36,10 @@ const recentTracks = {
         artist: { "#text": "Artist One" },
         album: { "#text": "Album One" },
         url: "https://www.last.fm/music/Artist+One/_/Track+One",
+        image: [
+          { size: "small", "#text": "https://lastfm-img.freetls.fastly.net/i/u/64s/track.jpg" },
+          { size: "mega", "#text": "https://lastfm-img.freetls.fastly.net/i/u/300x300/track.jpg" },
+        ],
         "@attr": { nowplaying: "true" },
       },
     ],
@@ -91,6 +112,67 @@ it.effect("serves the stale snapshot after the fresh window expires", () => {
 
       expect(stale.stale).toBe(true);
       expect(stale.data).toEqual(first.data);
+    }).pipe(Effect.provide(layer));
+  });
+});
+
+it.effect("caches top albums and keeps their artwork", () => {
+  return Effect.gen(function* () {
+    const calls = yield* Ref.make(0);
+    const layer = testLayer(
+      (url) => body(url.searchParams.get("method") === "user.getTopAlbums" ? topAlbums : topArtists),
+      calls,
+      { LASTFM_API_KEY: "test" },
+    );
+
+    yield* Effect.gen(function* () {
+      const lastfm = yield* Lastfm;
+      const first = yield* lastfm.topAlbums("1month", 1);
+      const second = yield* lastfm.topAlbums("1month", 1);
+
+      expect(first.stale).toBe(false);
+      expect(first.data[0]?.name).toBe("Album One");
+      expect(first.data[0]?.image?.[1]?.["#text"]).toContain("300x300");
+      expect(second.data).toEqual(first.data);
+      expect(yield* Ref.get(calls)).toBe(1);
+
+      yield* TestClock.adjust("5 minutes");
+      yield* lastfm.topAlbums("1month", 1);
+      expect(yield* Ref.get(calls)).toBe(2);
+    }).pipe(Effect.provide(layer));
+  });
+});
+
+it.effect("serves stale top albums when the refresh fails", () => {
+  return Effect.gen(function* () {
+    const calls = yield* Ref.make(0);
+    let fail = false;
+    const layer = testLayer(() => (fail ? body({}, 503) : body(topAlbums)), calls, { LASTFM_API_KEY: "test" });
+
+    yield* Effect.gen(function* () {
+      const lastfm = yield* Lastfm;
+      const first = yield* lastfm.topAlbums("1month", 1);
+
+      fail = true;
+      yield* TestClock.adjust("5 minutes");
+      const stale = yield* lastfm.topAlbums("1month", 1);
+
+      expect(stale.stale).toBe(true);
+      expect(stale.data).toEqual(first.data);
+    }).pipe(Effect.provide(layer));
+  });
+});
+
+it.effect("returns recent tracks with their album artwork", () => {
+  return Effect.gen(function* () {
+    const calls = yield* Ref.make(0);
+    const layer = testLayer(() => body(recentTracks), calls, { LASTFM_API_KEY: "test" });
+
+    yield* Effect.gen(function* () {
+      const lastfm = yield* Lastfm;
+      const result = yield* lastfm.recentTracks(12);
+
+      expect(result.data[0]?.image?.[1]?.["#text"]).toContain("300x300");
     }).pipe(Effect.provide(layer));
   });
 });
