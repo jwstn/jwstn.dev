@@ -13,6 +13,23 @@ const ArtistSchema = Schema.Struct({
   url: Schema.String,
 });
 
+// The top artists section uses Last.fm's top-album covers. Last.fm's API
+// terms exclude image use; this is a deliberate, owner-approved exception.
+const AlbumSchema = Schema.Struct({
+  name: Schema.String,
+  playcount: Schema.String,
+  url: Schema.String,
+  artist: Schema.Struct({ name: Schema.String }),
+  image: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        "#text": Schema.String,
+        size: Schema.String,
+      }),
+    ),
+  ),
+});
+
 const TrackSchema = Schema.Struct({
   name: Schema.String,
   artist: Schema.Struct({ "#text": Schema.String }),
@@ -26,6 +43,14 @@ const TopArtistsResponse = Schema.Struct({
   topartists: Schema.optionalKey(
     Schema.Struct({
       artist: Schema.optionalKey(Schema.Union([ArtistSchema, Schema.Array(ArtistSchema)])),
+    }),
+  ),
+});
+
+const TopAlbumsResponse = Schema.Struct({
+  topalbums: Schema.optionalKey(
+    Schema.Struct({
+      album: Schema.optionalKey(Schema.Union([AlbumSchema, Schema.Array(AlbumSchema)])),
     }),
   ),
 });
@@ -44,6 +69,7 @@ const ErrorResponse = Schema.Struct({
 });
 
 export type LastfmArtist = Schema.Schema.Type<typeof ArtistSchema>;
+export type LastfmAlbum = Schema.Schema.Type<typeof AlbumSchema>;
 export type LastfmTrack = Schema.Schema.Type<typeof TrackSchema>;
 
 export type Cached<T> = {
@@ -58,6 +84,7 @@ export class LastfmError extends Schema.TaggedError<LastfmError>()("LastfmError"
 
 export interface LastfmShape {
   readonly topArtists: (period: string, limit: number) => Effect.Effect<Cached<LastfmArtist>, LastfmError>;
+  readonly topAlbums: (period: string, limit: number) => Effect.Effect<Cached<LastfmAlbum>, LastfmError>;
   readonly recentTracks: (limit: number) => Effect.Effect<Cached<LastfmTrack>, LastfmError>;
 }
 
@@ -66,6 +93,7 @@ export class Lastfm extends Context.Service<Lastfm, LastfmShape>()("Lastfm") {}
 const program: Effect.Effect<LastfmShape, never, AppConfig | HttpClient.HttpClient> = Effect.gen(function* () {
   const config = yield* AppConfig;
   const staleTop = yield* Ref.make(HashMap.empty<string, ReadonlyArray<LastfmArtist>>());
+  const staleAlbums = yield* Ref.make(HashMap.empty<string, ReadonlyArray<LastfmAlbum>>());
   const staleRecent = yield* Ref.make(HashMap.empty<string, ReadonlyArray<LastfmTrack>>());
 
   const fetchJson = Effect.fn("LastFM.fetchJson")(function* <S extends Schema.ConstraintDecoder<unknown>>(
@@ -147,6 +175,16 @@ const program: Effect.Effect<LastfmShape, never, AppConfig | HttpClient.HttpClie
     return data;
   });
 
+  const fetchAlbums = Effect.fn("LastFM.fetchTopAlbums")(function* (key: string) {
+    const [period, limit] = key.split("|");
+    const response = yield* request("user.getTopAlbums", { period, limit }, TopAlbumsResponse);
+    const album = response.topalbums?.album;
+    const data = !album ? [] : Array.isArray(album) ? album : [album];
+
+    yield* Ref.update(staleAlbums, (stale) => HashMap.set(stale, key, data));
+    return data;
+  });
+
   const fetchRecent = Effect.fn("LastFM.fetchRecentTracks")(function* (key: string) {
     const response = yield* request("user.getRecentTracks", { limit: key }, RecentTracksResponse);
     const track = response.recenttracks?.track;
@@ -157,6 +195,11 @@ const program: Effect.Effect<LastfmShape, never, AppConfig | HttpClient.HttpClie
   });
 
   const topCache = yield* Cache.makeWith(fetchTop, {
+    capacity: CACHE_CAPACITY,
+    timeToLive: (exit) => (Exit.isSuccess(exit) ? CACHE_TTL : Duration.zero),
+  });
+
+  const albumCache = yield* Cache.makeWith(fetchAlbums, {
     capacity: CACHE_CAPACITY,
     timeToLive: (exit) => (Exit.isSuccess(exit) ? CACHE_TTL : Duration.zero),
   });
@@ -173,6 +216,24 @@ const program: Effect.Effect<LastfmShape, never, AppConfig | HttpClient.HttpClie
       Effect.map((data) => ({ data, stale: false })),
       Effect.catchEager((error) =>
         Ref.get(staleTop).pipe(
+          Effect.flatMap((stale) =>
+            Option.match(HashMap.get(stale, key), {
+              onNone: () => Effect.fail(error),
+              onSome: (data) => Effect.succeed({ data, stale: true }),
+            }),
+          ),
+        ),
+      ),
+    );
+  });
+
+  const topAlbums = Effect.fn("LastFM.topAlbums")(function* (period: string, limit: number) {
+    const key = `${period}|${limit}`;
+
+    return yield* Cache.get(albumCache, key).pipe(
+      Effect.map((data) => ({ data, stale: false })),
+      Effect.catchEager((error) =>
+        Ref.get(staleAlbums).pipe(
           Effect.flatMap((stale) =>
             Option.match(HashMap.get(stale, key), {
               onNone: () => Effect.fail(error),
@@ -202,7 +263,7 @@ const program: Effect.Effect<LastfmShape, never, AppConfig | HttpClient.HttpClie
     );
   });
 
-  return Lastfm.of({ topArtists, recentTracks });
+  return Lastfm.of({ topArtists, topAlbums, recentTracks });
 });
 
 export const layer = Layer.effect(Lastfm, program);

@@ -1,7 +1,16 @@
 import type { Img } from "vite-imagetools";
 
+interface RemoteImage {
+  src: string;
+  srcSet?: string;
+  width: number;
+  height: number;
+}
+
+type ResponsiveImageSource = Img | RemoteImage;
+
 interface ResponsiveImageProps {
-  image: Img | undefined;
+  image: ResponsiveImageSource | undefined;
   alt: string;
   sizes?: string;
   className?: string;
@@ -10,15 +19,19 @@ interface ResponsiveImageProps {
 
 export function ResponsiveImage({ image, alt, sizes, className, loading = "lazy" }: ResponsiveImageProps) {
   if (!image || typeof image !== "object" || !image.src) {
-    throw new Error(`Missing or unprocessed image manifest entry for "${alt}"`);
+    throw new Error(`Missing image source for "${alt}"`);
   }
+
+  const srcSet = "w" in image ? image.srcset : image.srcSet;
+  const width = "w" in image ? image.w : image.width;
+  const height = "w" in image ? image.h : image.height;
 
   return (
     <img
       src={image.src}
-      srcSet={image.srcset}
-      width={image.w}
-      height={image.h}
+      srcSet={srcSet}
+      width={width}
+      height={height}
       sizes={sizes}
       loading={loading}
       decoding="async"

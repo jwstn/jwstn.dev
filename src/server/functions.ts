@@ -53,13 +53,25 @@ export const getMusic = createServerFn({ method: "GET" }).handler(() =>
       }
 
       return yield* Effect.gen(function* () {
-        const [top, recent] = yield* Effect.all(
+        const [top, recent, albums] = yield* Effect.all(
           [
             Effect.flatMap(Lastfm, (lastfm) => lastfm.topArtists("1month", 3)),
             Effect.flatMap(Lastfm, (lastfm) => lastfm.recentTracks(12)),
+            Effect.flatMap(Lastfm, (lastfm) => lastfm.topAlbums("1month", 50)).pipe(Effect.option),
           ],
-          { concurrency: 2 },
+          { concurrency: 3 },
         );
+
+        const artworkByArtist = new Map<string, string>();
+        if (Option.isSome(albums)) {
+          for (const album of albums.value.data) {
+            const artist = album.artist.name.toLowerCase();
+            if (artworkByArtist.has(artist)) continue;
+
+            const artwork = [...(album.image ?? [])].reverse().find((image) => image["#text"])?.["#text"];
+            if (artwork) artworkByArtist.set(artist, artwork);
+          }
+        }
 
         return {
           status: top.stale || recent.stale ? "stale" : "live",
@@ -69,6 +81,7 @@ export const getMusic = createServerFn({ method: "GET" }).handler(() =>
             name: artist.name,
             playcount: artist.playcount,
             url: artist.url,
+            artworkUrl: artworkByArtist.get(artist.name.toLowerCase()),
           })),
           tracks: recent.data.map((track) => ({
             name: track.name,

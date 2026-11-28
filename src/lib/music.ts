@@ -2,6 +2,7 @@ export interface MusicArtist {
   readonly name: string;
   readonly playcount: string;
   readonly url: string;
+  readonly artworkUrl?: string;
 }
 
 export interface MusicTrack {

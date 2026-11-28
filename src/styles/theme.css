@@ -1333,10 +1333,27 @@ html.theme-isometric .iso-artists {
 }
 html.theme-isometric .iso-artist {
   display: grid;
-  gap: 0.3rem;
-  padding: 1.1rem 1.2rem 1.25rem;
   color: inherit;
   text-decoration: none;
+}
+html.theme-isometric .iso-artist-artwork {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--secondary);
+  border-block-end: 1px solid var(--iso-edge);
+}
+html.theme-isometric .iso-artist-artwork img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+html.theme-isometric .iso-artist-info {
+  display: grid;
+  gap: 0.3rem;
+  padding: 1.1rem 1.2rem 1.25rem;
 }
 html.theme-isometric .iso-artist-name {
   font-family: var(--font-display);
