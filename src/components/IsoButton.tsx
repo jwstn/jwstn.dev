@@ -26,7 +26,7 @@ type IsoButtonProps = IsoButtonLinkProps | IsoButtonAnchorProps;
 export function IsoButton({ variant = "solid", className, children, ...props }: IsoButtonProps) {
   const classes = clsx("iso-btn", `iso-btn--${variant}`, className);
 
-  if (props.href) {
+  if (props.href !== undefined) {
     const { href, external = false, ...anchorProps } = props;
     return (
       <a
@@ -42,7 +42,7 @@ export function IsoButton({ variant = "solid", className, children, ...props }: 
     );
   }
 
-  const linkProps = { ...props, className: classes } as unknown as LinkProps;
+  const linkProps = { ...props, className: classes, viewTransition: true } as unknown as LinkProps;
   return (
     <Link {...linkProps}>
       <span className="iso-btn-depth" aria-hidden="true" />

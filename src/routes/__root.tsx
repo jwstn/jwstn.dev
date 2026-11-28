@@ -20,6 +20,11 @@ const THEME_SCRIPT = `(() => {
 
 const DESKTOP_QUERY = "(min-width: 48rem)";
 
+const trimPath = (value: string) => value.replace(/\/+$/, "") || "/";
+
+const elementTarget = (event: { target: EventTarget | null }) =>
+  event.target instanceof Element ? event.target : null;
+
 const NAV_ITEMS = [
   { label: "Projects", to: "/projects/" },
   { label: "Gallery", to: "/gallery/" },
@@ -60,13 +65,13 @@ function NotFound() {
 
 function RootComponent() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const path = pathname.replace(/\/+$/, "") || "/";
+  const path = trimPath(pathname);
   const [isOpen, setIsOpen] = useState(false);
   const burgerRef = useRef<HTMLButtonElement>(null);
   const year = new Date().getFullYear();
 
   const isActive = (to: string) => {
-    const href = to.replace(/\/+$/, "") || "/";
+    const href = trimPath(to);
     return path === href || path.startsWith(`${href}/`);
   };
 
@@ -81,8 +86,11 @@ function RootComponent() {
     return () => media.removeEventListener("change", onChange);
   }, []);
 
-  const getDesktopSnapshot = useCallback(() => window.matchMedia(DESKTOP_QUERY).matches, []);
-  const isDesktop = useSyncExternalStore(subscribeToDesktop, getDesktopSnapshot, () => false);
+  const isDesktop = useSyncExternalStore(
+    subscribeToDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => false,
+  );
   const menuOpen = isOpen && !isDesktop;
 
   const closeMenu = (returnFocus = false) => {
@@ -101,14 +109,13 @@ function RootComponent() {
           className="bg-background text-foreground font-body"
           onKeyDown={(event) => {
             if (event.key !== "Escape" || !menuOpen) return;
-            event.stopPropagation();
             closeMenu(true);
           }}
           onPointerDown={(event) => {
             if (!menuOpen) return;
 
-            const target = event.target;
-            if (!(target instanceof Element)) return;
+            const target = elementTarget(event);
+            if (!target) return;
             if (target.closest("#iso-mobile-nav") || target.closest("#iso-burger")) return;
 
             closeMenu();
@@ -116,8 +123,8 @@ function RootComponent() {
           onClick={(event) => {
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
-            const target = event.target;
-            if (!(target instanceof Element)) return;
+            const target = elementTarget(event);
+            if (!target) return;
 
             const anchor = target.closest("a[href]");
             if (!(anchor instanceof HTMLAnchorElement)) return;
