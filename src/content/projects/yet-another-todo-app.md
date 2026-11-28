@@ -2,7 +2,7 @@
 title: "Yet another todo app, but it's mine"
 description: "The story behind a note app tailored to me"
 pubDate: 2026-11-17
-href: 'https://jwstn.dev/myvinylcollection'
+href: 'https://github.com/jwstn/habit-tracker'
 tags: ['Rune', 'Rust', 'GPUI', 'vibe-coded']
 ---
 
