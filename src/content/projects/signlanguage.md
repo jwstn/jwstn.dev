@@ -2,7 +2,7 @@
 title: '(WIP) SignLanguageLearning'
 description: "An App to help me learn ASL & DGS"
 pubDate: 2026-11-17
-href: 'https://jwstn.dev/myvinylcollection'
+href: 'https://github.com/jwstn/signlanguage-learn-app'
 tags: ['Rust', "GPUI", "rune", "vibe-coded"]
 ---
 
