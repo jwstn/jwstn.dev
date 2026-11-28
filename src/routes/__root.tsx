@@ -3,7 +3,7 @@ import "#/styles/theme.css";
 import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
 import { clsx } from "clsx";
 import { ExternalLink } from "lucide-react";
-import { StrictMode, useEffect, useRef, useState } from "react";
+import { StrictMode, useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { AppLink } from "#/components/AppLink";
 import { SITE_DESCRIPTION, SITE_TITLE } from "#/consts";
 
@@ -18,6 +18,8 @@ const THEME_SCRIPT = `(() => {
   };
   applyMode(currentMode());
 })();`;
+
+const DESKTOP_QUERY = "(min-width: 48rem)";
 
 const NAV_ITEMS = [
   { label: "Projects", href: "/projects" },
@@ -62,61 +64,29 @@ function RootComponent() {
   const path = pathname.replace(/\/+$/, "") || "/";
   const [isOpen, setIsOpen] = useState(false);
   const burgerRef = useRef<HTMLButtonElement>(null);
-  const mainRef = useRef<HTMLElement>(null);
-  const previousPath = useRef(pathname);
-  const firstRender = useRef(true);
   const year = new Date().getFullYear();
 
   const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setIsOpen(false);
-      burgerRef.current?.focus();
-    };
-
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      if (target.closest("#iso-mobile-nav") || target.closest("#iso-burger")) return;
-      setIsOpen(false);
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("pointerdown", onPointerDown);
-
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const media = window.matchMedia("(min-width: 48rem)");
+  const subscribeToDesktop = useCallback((onStoreChange: () => void) => {
+    const media = window.matchMedia(DESKTOP_QUERY);
     const onChange = (event: MediaQueryListEvent) => {
       if (event.matches) setIsOpen(false);
+      onStoreChange();
     };
 
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
   }, []);
 
-  useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      previousPath.current = pathname;
-      return;
-    }
+  const getDesktopSnapshot = useCallback(() => window.matchMedia(DESKTOP_QUERY).matches, []);
+  const isDesktop = useSyncExternalStore(subscribeToDesktop, getDesktopSnapshot, () => false);
+  const menuOpen = isOpen && !isDesktop;
 
-    if (previousPath.current === pathname) return;
-
-    previousPath.current = pathname;
+  const closeMenu = (returnFocus = false) => {
     setIsOpen(false);
-    mainRef.current?.focus();
-  }, [pathname]);
+    if (returnFocus) burgerRef.current?.focus();
+  };
 
   return (
     <StrictMode>
@@ -125,26 +95,47 @@ function RootComponent() {
           <HeadContent />
           <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         </head>
-        <body className="bg-background text-foreground font-body">
+        <body
+          className="bg-background text-foreground font-body"
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || !menuOpen) return;
+            event.stopPropagation();
+            closeMenu(true);
+          }}
+          onPointerDown={(event) => {
+            if (!menuOpen) return;
+
+            const target = event.target;
+            if (!(target instanceof Element)) return;
+            if (target.closest("#iso-mobile-nav") || target.closest("#iso-burger")) return;
+
+            closeMenu();
+          }}
+        >
           <a className="iso-skip" href="#iso-main">
             Skip to content
           </a>
 
-          <header className={clsx("iso-header", isOpen && "is-menu-open")}>
+          <header className={clsx("iso-header", menuOpen && "is-menu-open")}>
             <div className="iso-shell">
               <div className="iso-plate iso-slab">
-                <AppLink className="iso-key iso-key--logo" href="/" aria-current={path === "/" ? "page" : undefined}>
+                <AppLink
+                  className="iso-key iso-key--logo"
+                  href="/"
+                  aria-current={path === "/" ? "page" : undefined}
+                  onClick={() => closeMenu()}
+                >
                   jwstn.dev
                 </AppLink>
 
                 <button
                   ref={burgerRef}
-                  className={clsx("iso-burger", isOpen && "is-open")}
+                  className={clsx("iso-burger", menuOpen && "is-open")}
                   id="iso-burger"
                   type="button"
-                  aria-expanded={isOpen}
+                  aria-expanded={menuOpen}
                   aria-controls="iso-mobile-nav"
-                  aria-label={isOpen ? "Close menu" : "Open menu"}
+                  aria-label={menuOpen ? "Close menu" : "Open menu"}
                   onClick={() => setIsOpen((open) => !open)}
                 >
                   <span className="iso-burger-icon" aria-hidden="true" />
@@ -177,7 +168,7 @@ function RootComponent() {
                 </nav>
               </div>
 
-              <div className="iso-mobile-panel" id="iso-mobile-nav" hidden={!isOpen}>
+              <div className="iso-mobile-panel" id="iso-mobile-nav" hidden={!menuOpen}>
                 <nav className="iso-mobile-keys" aria-label="Main navigation">
                   {NAV_ITEMS.map((item) => (
                     <AppLink
@@ -185,7 +176,7 @@ function RootComponent() {
                       href={item.href}
                       key={item.href}
                       aria-current={isActive(item.href) ? "page" : undefined}
-                      onClick={() => setIsOpen(false)}
+                      onClick={() => closeMenu()}
                     >
                       {item.label}
                     </AppLink>
@@ -208,7 +199,7 @@ function RootComponent() {
             </div>
           </header>
 
-          <main id="iso-main" className="iso-main" tabIndex={-1} ref={mainRef}>
+          <main id="iso-main" className="iso-main" tabIndex={-1}>
             <Outlet />
           </main>
 
