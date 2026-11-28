@@ -2,6 +2,7 @@ name: Preview Deployment
 
 env:
   NODE_ENV: production
+  NITRO_PRESET: vercel
   VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
   VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
@@ -39,7 +40,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Test release plan
-        run: node --test scripts/release-plan.test.mjs
+        run: node --test scripts/release-plan.node-test.mjs
 
       - name: Install Vercel cli
         run: npm install --global vercel
