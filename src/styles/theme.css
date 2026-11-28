@@ -1396,6 +1396,10 @@ html.theme-isometric .iso-scrobbles {
   gap: 0.15rem;
 }
 html.theme-isometric .iso-scrobble {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.8rem;
   position: relative;
   padding-block: 0.4rem;
   border-block-end: 1px dashed color-mix(in oklab, var(--foreground) 25%, transparent);
@@ -1403,8 +1407,24 @@ html.theme-isometric .iso-scrobble {
 html.theme-isometric .iso-scrobble:last-child {
   border-block-end: 0;
 }
-html.theme-isometric .iso-scrobble--now {
-  padding-right: 2.8rem;
+html.theme-isometric .iso-scrobble-artwork {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  overflow: hidden;
+  background: var(--secondary);
+  border: 1px solid var(--iso-line);
+  color: var(--muted-foreground);
+}
+html.theme-isometric .iso-scrobble-artwork img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+html.theme-isometric .iso-scrobble-body {
+  min-width: 0;
 }
 html.theme-isometric .iso-scrobble-time {
   display: inline-block;

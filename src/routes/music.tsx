@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { clsx } from "clsx";
+import { Music2 } from "lucide-react";
 import { ResponsiveImage } from "#/components/ResponsiveImage";
 import type { MusicResult } from "#/lib/music";
 import { buildHead } from "#/lib/site";
@@ -72,6 +73,13 @@ function Music() {
                   className={clsx("iso-scrobble", track.nowPlaying && "iso-scrobble--now")}
                   key={`${track.url}-${track.playedAt ?? "now"}`}
                 >
+                  <span className="iso-scrobble-artwork">
+                    {track.artworkUrl ? (
+                      <ResponsiveImage image={{ src: track.artworkUrl, width: 300, height: 300 }} alt="" />
+                    ) : (
+                      <Music2 aria-hidden="true" size={18} />
+                    )}
+                  </span>
                   <span className="iso-scrobble-body">
                     <span className="iso-scrobble-artist">{track.artist}</span>
                     <span className="iso-scrobble-sep" aria-hidden="true">

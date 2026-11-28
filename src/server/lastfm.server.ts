@@ -13,6 +13,11 @@ const ArtistSchema = Schema.Struct({
   url: Schema.String,
 });
 
+const ImageSchema = Schema.Struct({
+  "#text": Schema.String,
+  size: Schema.String,
+});
+
 // The top artists section uses Last.fm's top-album covers. Last.fm's API
 // terms exclude image use; this is a deliberate, owner-approved exception.
 const AlbumSchema = Schema.Struct({
@@ -20,14 +25,7 @@ const AlbumSchema = Schema.Struct({
   playcount: Schema.String,
   url: Schema.String,
   artist: Schema.Struct({ name: Schema.String }),
-  image: Schema.optionalKey(
-    Schema.Array(
-      Schema.Struct({
-        "#text": Schema.String,
-        size: Schema.String,
-      }),
-    ),
-  ),
+  image: Schema.optionalKey(Schema.Array(ImageSchema)),
 });
 
 const TrackSchema = Schema.Struct({
@@ -35,6 +33,7 @@ const TrackSchema = Schema.Struct({
   artist: Schema.Struct({ "#text": Schema.String }),
   album: Schema.optionalKey(Schema.Struct({ "#text": Schema.String })),
   url: Schema.String,
+  image: Schema.optionalKey(Schema.Array(ImageSchema)),
   date: Schema.optionalKey(Schema.Struct({ uts: Schema.String, "#text": Schema.String })),
   "@attr": Schema.optionalKey(Schema.Struct({ nowplaying: Schema.optionalKey(Schema.String) })),
 });

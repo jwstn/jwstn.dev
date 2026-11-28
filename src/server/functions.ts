@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { Effect, Option } from "effect";
-import type { MusicResult } from "#/lib/music";
+import { largestArtworkUrl, type MusicResult } from "#/lib/music";
 import { AppConfig } from "./config.server";
 import { Content, type ContentShape } from "./content.server";
 import { Lastfm } from "./lastfm.server";
@@ -68,7 +68,7 @@ export const getMusic = createServerFn({ method: "GET" }).handler(() =>
             const artist = album.artist.name.toLowerCase();
             if (artworkByArtist.has(artist)) continue;
 
-            const artwork = [...(album.image ?? [])].reverse().find((image) => image["#text"])?.["#text"];
+            const artwork = largestArtworkUrl(album.image);
             if (artwork) artworkByArtist.set(artist, artwork);
           }
         }
@@ -90,6 +90,7 @@ export const getMusic = createServerFn({ method: "GET" }).handler(() =>
             url: track.url,
             nowPlaying: track["@attr"]?.nowplaying === "true",
             playedAt: track.date?.uts,
+            artworkUrl: largestArtworkUrl(track.image),
           })),
         } satisfies MusicResult;
       }).pipe(

@@ -36,6 +36,10 @@ const recentTracks = {
         artist: { "#text": "Artist One" },
         album: { "#text": "Album One" },
         url: "https://www.last.fm/music/Artist+One/_/Track+One",
+        image: [
+          { size: "small", "#text": "https://lastfm-img.freetls.fastly.net/i/u/64s/track.jpg" },
+          { size: "mega", "#text": "https://lastfm-img.freetls.fastly.net/i/u/300x300/track.jpg" },
+        ],
         "@attr": { nowplaying: "true" },
       },
     ],
@@ -155,6 +159,20 @@ it.effect("serves stale top albums when the refresh fails", () => {
 
       expect(stale.stale).toBe(true);
       expect(stale.data).toEqual(first.data);
+    }).pipe(Effect.provide(layer));
+  });
+});
+
+it.effect("returns recent tracks with their album artwork", () => {
+  return Effect.gen(function* () {
+    const calls = yield* Ref.make(0);
+    const layer = testLayer(() => body(recentTracks), calls, { LASTFM_API_KEY: "test" });
+
+    yield* Effect.gen(function* () {
+      const lastfm = yield* Lastfm;
+      const result = yield* lastfm.recentTracks(12);
+
+      expect(result.data[0]?.image?.[1]?.["#text"]).toContain("300x300");
     }).pipe(Effect.provide(layer));
   });
 });
