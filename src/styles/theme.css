@@ -4,8 +4,44 @@
  * Fonts: Space Grotesk (display + body), Geist Mono (measurements, labels).
  */
 
-@import "@fontsource-variable/space-grotesk";
-@import "@fontsource-variable/geist-mono";
+/* Self-hosted variable fonts: optional avoids a fallback-to-custom swap after
+   first paint, which moved the nav, hero and headings on slow connections. */
+@font-face {
+  font-family: "Space Grotesk Variable";
+  font-style: normal;
+  font-display: optional;
+  font-weight: 300 700;
+  src: url("/fonts/space-grotesk-latin.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Space Grotesk Variable";
+  font-style: normal;
+  font-display: optional;
+  font-weight: 300 700;
+  src: url("/fonts/space-grotesk-latin-ext.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Geist Mono Variable";
+  font-style: normal;
+  font-display: optional;
+  font-weight: 100 900;
+  src: url("/fonts/geist-mono-latin.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Geist Mono Variable";
+  font-style: normal;
+  font-display: optional;
+  font-weight: 100 900;
+  src: url("/fonts/geist-mono-latin-ext.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
 
 /* ------------------------------------------------------------------ */
 /* Design tokens — Tokyo Night Day                                     */
@@ -135,6 +171,9 @@ html.theme-isometric .iso-skip:focus {
 
 html.theme-isometric .iso-main {
   flex: 1;
+  /* Keep the footer below the fold, so navigating between short and tall pages
+     cannot move it and register as a layout shift. */
+  min-height: calc(100dvh - 5rem);
   /* Neutralize the classic theme's global `main` rule (max-width + padding)
      which otherwise insets main content relative to the header/footer shells. */
   max-width: none;
@@ -278,6 +317,9 @@ html.theme-isometric .iso-btn--accent {
 html.theme-isometric .iso-header {
   padding-block: 1.6rem 0.4rem;
 }
+html.theme-isometric .iso-header .iso-shell {
+  position: relative;
+}
 
 html.theme-isometric .iso-plate {
   display: flex;
@@ -372,9 +414,10 @@ html.theme-isometric .iso-burger.is-open .iso-burger-icon::after {
 }
 
 html.theme-isometric .iso-mobile-panel {
-  position: relative;
-  z-index: 1;
-  margin-block-start: 0.55rem;
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 0.55rem);
+  z-index: 20;
   --iso-d: 8px;
 
   padding: 0.55rem;
