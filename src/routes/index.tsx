@@ -6,7 +6,6 @@ import { buildHead } from "#/lib/site";
 
 const DOORS = [
   { to: "/projects/", num: "01", title: "Projects", cta: "Open assemblies" },
-  { to: "/blog/", num: "02", title: "Blog", cta: "Inspect the sheet" },
   { to: "/gallery/", num: "03", title: "Gallery", cta: "View plates" },
 ] as const;
 
