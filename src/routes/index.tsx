@@ -6,7 +6,7 @@ import { buildHead } from "#/lib/site";
 
 const DOORS = [
   { to: "/projects/", num: "01", title: "Projects", cta: "Open assemblies" },
-  { to: "/gallery/", num: "03", title: "Gallery", cta: "View plates" },
+  { to: "/gallery/", num: "02", title: "Gallery", cta: "View plates" },
 ] as const;
 
 export const Route = createFileRoute("/")({
@@ -16,9 +16,24 @@ export const Route = createFileRoute("/")({
       pathname: match.pathname,
     }),
   component: Home,
+  loader: async () => {
+    // const request = await fetch("https://api.github.com/users/jwstn/events/public?per_page=5");
+    // return request.json();
+    const request = await fetch(
+      "https://api.github.com/search/issues?q=author:jwstn+is:issue+is:pr+is:public&per_page=5&sort=created&order=desc",
+    );
+    return (await request.json()) ?? [];
+  },
 });
 
 function Home() {
+  const loaderData = Route.useLoaderData();
+  const formateDate = new Intl.DateTimeFormat("de-DE", {
+    year: "2-digit",
+    month: "2-digit",
+    day: "2-digit",
+  });
+
   return (
     <div className="iso-shell">
       <section className="iso-hero">
@@ -76,6 +91,17 @@ function Home() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-label="Project list" className="w-full gap-x-6">
+        <h2 className="iso-sectionlabel">Recent activities</h2>
+        {loaderData.items.map((data) => (
+          <a key={data.id} className="flex items-center gap-4" target="_blank" href={data.html_url}>
+            <span className="whitespace-nowrap text-primary">{formateDate.format(new Date(data.created_at))}</span>
+            <div className="text-left flex-1">{data.title}</div>
+            <span className="text-primary"> #{data.number}</span>
+          </a>
+        ))}
       </section>
     </div>
   );

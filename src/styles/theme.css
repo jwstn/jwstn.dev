@@ -184,6 +184,7 @@ html.theme-isometric .iso-main {
 html.theme-isometric .iso-shell {
   width: min(72rem, 100% - 2rem);
   margin-inline: auto;
+  margin: auto;
 }
 
 html.theme-isometric .iso-stack {
@@ -1690,4 +1691,3 @@ html.theme-isometric .iso-frame::before {
     transition: none;
   }
 }
-

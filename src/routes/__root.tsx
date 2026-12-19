@@ -26,6 +26,7 @@ const elementTarget = (event: { target: EventTarget | null }) =>
   event.target instanceof Element ? event.target : null;
 
 const NAV_ITEMS = [
+  { label: "Work", to: "/work/" },
   { label: "Projects", to: "/projects/" },
   { label: "Gallery", to: "/gallery/" },
   { label: "Music", to: "/music/" },
