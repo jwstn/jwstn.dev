@@ -17,12 +17,8 @@ export const Route = createFileRoute("/")({
     }),
   component: Home,
   loader: async () => {
-    // const request = await fetch("https://api.github.com/users/jwstn/events/public?per_page=5");
-    // return request.json();
-    const request = await fetch(
-      "https://api.github.com/search/issues?q=author:jwstn+is:issue+is:pr+is:public&per_page=5&sort=created&order=desc",
-    );
-    return (await request.json()) ?? [];
+    const commitsRquest = await fetch("https://api.github.com/repos/jwstn/jwstn.dev/commits?author=jwstn&per_page=5");
+    return (await commitsRquest.json()) ?? [];
   },
 });
 
@@ -93,14 +89,16 @@ function Home() {
         </ul>
       </section>
 
-      <section aria-label="Project list" className="w-full gap-x-6">
-        <h2 className="iso-sectionlabel">Recent activities</h2>
-        {loaderData.items.map((data) => (
-          <a key={data.id} className="flex items-center gap-4" target="_blank" href={data.html_url}>
-            <span className="whitespace-nowrap text-primary">{formateDate.format(new Date(data.created_at))}</span>
-            <div className="text-left flex-1">{data.title}</div>
-            <span className="text-primary"> #{data.number}</span>
-          </a>
+      <section className="space-y-4">
+        <h2 className="iso-sectionlabel">Changeset</h2>
+
+        {loaderData.map((data) => (
+          <div key={data.sha}>
+            <a href={data.html_url}>
+              <span className="text-primary mr-4">{formateDate.format(data.author.date)}</span>
+              {data.commit.message}
+            </a>
+          </div>
         ))}
       </section>
     </div>
