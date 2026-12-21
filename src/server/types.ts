@@ -9,7 +9,7 @@ export class Message extends Schema.Class<Message>("Message")({
 }) {}
 
 export const GithubActivity = Schema.Struct({
-  id: Schema.String,
+  id: Schema.Number,
   title: Schema.String,
   number: Schema.Number,
   html_url: Schema.String,
