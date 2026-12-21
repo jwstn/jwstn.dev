@@ -1,12 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getActivity } from "#/queries/github";
 
 export const Route = createFileRoute("/work/")({
   component: RouteComponent,
   loader: async () => {
-    const activityRequest = await fetch(
-      "https://api.github.com/search/issues?q=author:jwstn+is:issue+is:pr+is:public&per_page=5&sort=created&order=desc",
-    );
-    return (await activityRequest.json()) ?? [];
+    return await getActivity();
   },
 });
 

@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { IsoButton } from "#/components/IsoButton";
 import { CassetteScene } from "#/components/isometric/CassetteScene";
 import { buildHead } from "#/lib/site";
+import { getCommits } from "#/queries/github";
 
 const DOORS = [
   { to: "/projects/", num: "01", title: "Projects", cta: "Open assemblies" },
@@ -17,8 +18,7 @@ export const Route = createFileRoute("/")({
     }),
   component: Home,
   loader: async () => {
-    const commitsRquest = await fetch("https://api.github.com/repos/jwstn/jwstn.dev/commits?author=jwstn&per_page=5");
-    return (await commitsRquest.json()) ?? [];
+    return await getCommits();
   },
 });
 
@@ -95,7 +95,7 @@ function Home() {
         {loaderData.map((data) => (
           <div key={data.sha}>
             <a href={data.html_url}>
-              <span className="text-primary mr-4">{formateDate.format(data.author.date)}</span>
+              <span className="text-primary mr-4">{formateDate.format(data.commit.author.date)}</span>
               {data.commit.message}
             </a>
           </div>
